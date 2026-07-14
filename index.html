@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ภารกิจนวัตกรพิทักษ์โลก (ระบบประเมินคะแนน)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --primary-color: #00d2ff;
+            --secondary-color: #3a7bd5;
+            --accent-color: #00ff87;
+            --bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --card-border: rgba(255, 255, 255, 0.2);
+            --text-main: #ffffff;
+            --text-muted: #b0c4de;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Kanit', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+        
+        /* Print styles for Certificate */
+        @media print {
+            body { background: white; color: black; }
+            .btn, .no-print { display: none !important; }
+            .glass-panel { background: white !important; border: 1px solid #ccc !important; box-shadow: none !important; color: black !important; }
+            h1, h2, h3, h4, p, span, div { color: black !important; -webkit-text-fill-color: black !important; }
+            .certificate-container { border: 10px double #3a7bd5 !important; padding: 3rem !important; margin: 0 !important; }
+        }
+
+        .app-container { max-width: 1200px; margin: 0 auto; padding: 2rem; width: 100%; }
+
+        .glass-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        h1, h2, h3 { font-weight: 600; margin-bottom: 1rem; }
+        h1 {
+            font-size: 2.5rem; text-align: center;
+            background: -webkit-linear-gradient(45deg, var(--primary-color), var(--accent-color));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        h2 { font-size: 1.8rem; color: var(--primary-color); }
+        h4 { margin-bottom: 0.5rem; font-weight: 500; font-size: 1.2rem; }
+        p { line-height: 1.6; margin-bottom: 1rem; color: var(--text-muted); }
+
+        .btn {
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            color: white; border: none; padding: 10px 24px; border-radius: 30px;
+            font-family: 'Kanit', sans-serif; font-size: 1.1rem; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 210, 255, 0.4);
+            transition: transform 0.2s;
+        }
+        .btn:hover:not(:disabled) { transform: scale(1.05); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn.secondary { background: transparent; border: 2px solid var(--primary-color); box-shadow: none; }
+        .btn.success { background: linear-gradient(90deg, #11998e, #38ef7d); }
+
+        input[type="range"] { width: 100%; margin-bottom: 1rem; cursor: pointer; }
+        input[type="text"] { width: 100%; padding: 12px 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border); color: white; font-family: 'Kanit', sans-serif; font-size: 1.2rem; margin-bottom: 1rem; text-align: center; }
+
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; }
+        .flex-center { display: flex; justify-content: center; align-items: center; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        
+        .step-indicator { display: flex; justify-content: center; margin-bottom: 2rem; gap: 10px; }
+        .step-dot { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,0.2); transition: all 0.3s; }
+        .step-dot.active { background: var(--accent-color); transform: scale(1.3); box-shadow: 0 0 10px var(--accent-color); }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.6s ease-out forwards; }
+        
+        .card-clickable {
+            padding: 1rem; margin: 0.5rem 0; cursor: pointer;
+            transition: all 0.2s; border: 1px solid var(--card-border);
+            border-radius: 8px;
+        }
+        .card-clickable:hover { background: rgba(255,255,255,0.1); }
+        
+        .score-circle {
+            width: 120px; height: 120px; border-radius: 50%; border: 8px solid var(--accent-color);
+            display: flex; justify-content: center; align-items: center; flex-direction: column;
+            margin: 0 auto 2rem auto; font-size: 2.5rem; font-weight: bold; color: var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const Icon = ({ name, color="currentColor", size=24, style }) => {
+            const elRef = React.useRef(null);
+            useEffect(() => {
+                if (elRef.current) {
+                    lucide.createIcons({ icons: { [name]: window.lucide.icons[name] }, nameAttr: 'data-lucide', root: elRef.current.parentElement });
+                }
+            }, [name]);
+            return <i ref={elRef} data-lucide={name} style={{ width: size, height: size, color, ...style }}></i>;
+        };
+
+        const Home = ({ navigateTo, missionStatus }) => (
+            <div className="animate-fade-in flex-center" style={{ flexDirection: 'column', textAlign: 'center' }}>
+                <div className="glass-panel" style={{ maxWidth: '800px', width: '100%' }}>
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', marginBottom: '20px' }}>
+                        <Icon name="rocket" size={48} color="var(--primary-color)" />
+                        <Icon name="leaf" size={48} color="var(--accent-color)" />
+                    </div>
+                    <h1>ภารกิจนวัตกรพิทักษ์โลก</h1>
+                    <h2>(Eco-Tech Innovator Mission)</h2>
+                    <p style={{ fontSize: '1.2rem', marginTop: '20px', marginBottom: '40px' }}>
+                        ยินดีต้อนรับสู่ภารกิจการออกแบบและเทคโนโลยี!<br/>
+                        ทำภารกิจทั้ง 2 ด่านให้สำเร็จเพื่อเก็บคะแนนสะสม (เต็ม 20 คะแนน)
+                    </p>
+                    <div className="grid-2">
+                        <div className="glass-panel" style={{ background: missionStatus.missionOneComplete ? 'rgba(46, 204, 113, 0.1)' : 'var(--card-bg)' }}>
+                            <h3 style={{ color: 'var(--primary-color)' }}>ภารกิจที่ 1: นวัตกรรมเปลี่ยนโลก</h3>
+                            <p>ออกแบบ Storyboard อย่างมีเหตุผล (10 คะแนน)</p>
+                            {missionStatus.missionOneComplete ? (
+                                <div style={{ color: 'var(--success)', fontWeight: 'bold' }}>✓ ทำสำเร็จแล้ว ได้ {missionStatus.storyboard.score}/10 คะแนน</div>
+                            ) : (
+                                <button className="btn" onClick={() => navigateTo('mission1')}>เริ่มด่านที่ 1</button>
+                            )}
+                        </div>
+                        <div className="glass-panel" style={{ background: missionStatus.missionTwoComplete ? 'rgba(46, 204, 113, 0.1)' : 'var(--card-bg)' }}>
+                            <h3 style={{ color: 'var(--accent-color)' }}>ภารกิจที่ 2: วิกฤตขยะล้นโรงเรียน</h3>
+                            <p>ทดสอบกระบวนการออกแบบเชิงวิศวกรรม (10 คะแนน)</p>
+                            {missionStatus.missionTwoComplete ? (
+                                <div style={{ color: 'var(--success)', fontWeight: 'bold' }}>✓ ทำสำเร็จแล้ว ได้ {missionStatus.engineeringPlan.score}/10 คะแนน</div>
+                            ) : (
+                                <button className={`btn ${missionStatus.missionOneComplete ? 'success' : 'secondary'}`} onClick={() => navigateTo('mission2')} disabled={!missionStatus.missionOneComplete}>
+                                    {missionStatus.missionOneComplete ? 'เริ่มด่านที่ 2' : 'ต้องผ่านด่าน 1 ก่อน'}
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // --- MISSION 1 DATA ---
+        const technologies = [
+            { id: 'drone', name: 'โดรนส่งของ', icon: 'plane' },
+            { id: 'robot', name: 'หุ่นยนต์ทำความสะอาด', icon: 'cpu' },
+            { id: 'watch', name: 'นาฬิกาอัจฉริยะ', icon: 'watch' }
+        ];
+
+        // Indexed pairs: index 0 of problem matches index 0 of solution and result
+        const storyData = {
+            drone: {
+                problems: ['จราจรติดขัด ส่งของช้า', 'ส่งของไปพื้นที่ทุรกันดารยากลำบาก', 'พนักงานขี่มอเตอร์ไซค์เกิดอุบัติเหตุบ่อย'],
+                solutions: ['ใช้โดรนบินข้ามรถติดเพื่อส่งของ', 'ควบคุมโดรนบินข้ามภูเขาไปส่งพัสดุ', 'ใช้โดรนบินส่งของแทนการขับขี่รถ'],
+                results: ['ลูกค้าได้รับของรวดเร็วทันใจ', 'ชาวบ้านบนดอยได้รับของครบถ้วน', 'ลดสถิติการบาดเจ็บของพนักงาน']
+            },
+            robot: {
+                problems: ['กวาดบ้านเองแล้วปวดหลัง', 'ไม่มีเวลาทำความสะอาดบ้าน', 'ฝุ่นเยอะจนเป็นภูมิแพ้'],
+                solutions: ['หุ่นยนต์ทำความสะอาดไม่ต้องให้คนก้ม', 'ตั้งเวลาให้หุ่นยนต์ทำงานตอนเราไม่อยู่', 'หุ่นยนต์มีระบบกรองฝุ่น PM 2.5'],
+                results: ['ร่างกายไม่เหนื่อยล้า', 'มีเวลาว่างไปทำอย่างอื่นมากขึ้น', 'อากาศในบ้านสะอาด สุขภาพดีขึ้น']
+            },
+            watch: {
+                problems: ['ไม่รู้ตัวว่าหัวใจเต้นผิดปกติ', 'ลืมนัดสำคัญบ่อยมาก', 'นั่งทำงานนานเกินไปจนเสียสุขภาพ'],
+                solutions: ['นาฬิกาวัดอัตราการเต้นหัวใจตลอดเวลา', 'แจ้งเตือนปฏิทินผ่านข้อมือ', 'นาฬิกาสั่นเตือนให้ลุกเดินทุกๆ ชั่วโมง'],
+                results: ['ไปหาหมอรักษาได้ทันเวลา', 'ไม่พลาดทุกการนัดหมายสำคัญ', 'ร่างกายได้ขยับเขยื้อน ลดออฟฟิศซินโดรม']
+            }
+        };
+
+        const MissionOne = ({ onComplete }) => {
+            const [step, setStep] = useState(0); 
+            const [selectedTech, setSelectedTech] = useState(null);
+            const [storyboard, setStoryboard] = useState({ problem: null, solution: null, result: null });
+            const [rating, setRating] = useState({ simplicity: 5, convenience: 5, suitability: 5 });
+
+            const getEmoji = (val) => val <= 3 ? '😞' : val <= 7 ? '😐' : '🤩';
+            const handleCardClick = (field, index) => setStoryboard({ ...storyboard, [field]: index });
+            const isStoryboardComplete = storyboard.problem !== null && storyboard.solution !== null && storyboard.result !== null;
+
+            const calculateScore = () => {
+                let score = 0;
+                // Perfect logic match
+                if (storyboard.problem === storyboard.solution && storyboard.solution === storyboard.result) {
+                    score = 10;
+                } else if (storyboard.problem === storyboard.solution || storyboard.solution === storyboard.result || storyboard.problem === storyboard.result) {
+                    // Partial match
+                    score = 5;
+                } else {
+                    // Mismatched logic completely
+                    score = 2;
+                }
+                
+                const data = storyData[selectedTech];
+                onComplete({
+                    tech: technologies.find(t=>t.id===selectedTech).name,
+                    problem: data.problems[storyboard.problem],
+                    solution: data.solutions[storyboard.solution],
+                    result: data.results[storyboard.result],
+                    rating,
+                    score
+                });
+            };
+
+            if (step === 0) {
+                return (
+                    <div className="animate-fade-in flex-center" style={{ flexDirection: 'column' }}>
+                        <div className="glass-panel" style={{ maxWidth: '800px', width: '100%', textAlign: 'center' }}>
+                            <h2 style={{ color: 'var(--primary-color)' }}>ภารกิจที่ 1: นวัตกรรมเปลี่ยนโลก</h2>
+                            <p>กติกา: ให้นักเรียนเลือกสร้าง Storyboard โดยจับคู่ <b>ปัญหา > วิธีแก้ > ผลลัพธ์</b> ให้มีความสอดคล้องกันมากที่สุด (คะแนนเต็ม 10 คะแนน)</p>
+                            <button className="btn" style={{ marginTop: '2rem' }} onClick={() => setStep(1)}>เริ่มเลย!</button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (step === 1) {
+                return (
+                    <div className="animate-fade-in flex-center" style={{ flexDirection: 'column' }}>
+                        <div className="glass-panel" style={{ maxWidth: '800px', width: '100%', textAlign: 'center' }}>
+                            <h2 style={{ color: 'var(--primary-color)' }}>เลือกเทคโนโลยี</h2>
+                            <div className="grid-2" style={{ marginTop: '2rem' }}>
+                                {technologies.map(tech => (
+                                    <div key={tech.id} className="glass-panel" style={{ cursor: 'pointer', padding: '1.5rem', border: selectedTech === tech.id ? '2px solid var(--accent-color)' : '1px solid transparent' }} onClick={() => { setSelectedTech(tech.id); setStoryboard({ problem: null, solution: null, result: null }); }}>
+                                        <h3 style={{ margin: 0, color: selectedTech === tech.id ? 'var(--accent-color)' : 'white' }}>{tech.name}</h3>
+                                    </div>
+                                ))}
+                            </div>
+                            <div style={{ marginTop: '2rem' }}>
+                                <button className="btn" onClick={() => setStep(2)} disabled={!selectedTech}>ต่อไป</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (step === 2) {
+                const data = storyData[selectedTech];
+                return (
+                    <div className="animate-fade-in flex-center" style={{ flexDirection: 'column' }}>
+                        <div className="glass-panel" style={{ maxWidth: '1000px', width: '100%' }}>
+                            <h2 style={{ color: 'var(--primary-color)', textAlign: 'center' }}>สร้าง Storyboard (คลิกเลือกไพ่ที่สอดคล้องกัน)</h2>
+                            <div className="grid-2" style={{ gap: '1rem', marginTop: '2rem' }}>
+                                <div>
+                                    <h4 style={{ color: 'var(--warning)' }}>1. เลือกปัญหา</h4>
+                                    {data.problems.map((text, idx) => (
+                                        <div key={text} className="glass-panel card-clickable" style={{ border: storyboard.problem === idx ? '2px solid var(--warning)' : '1px solid var(--card-border)' }} onClick={() => handleCardClick('problem', idx)}>{text}</div>
+                                    ))}
+                                </div>
+                                <div>
+                                    <h4 style={{ color: 'var(--primary-color)' }}>2. การแก้ปัญหา</h4>
+                                    {data.solutions.map((text, idx) => (
+                                        <div key={text} className="glass-panel card-clickable" style={{ border: storyboard.solution === idx ? '2px solid var(--primary-color)' : '1px solid var(--card-border)' }} onClick={() => handleCardClick('solution', idx)}>{text}</div>
+                                    ))}
+                                </div>
+                                <div>
+                                    <h4 style={{ color: 'var(--success)' }}>3. ผลลัพธ์</h4>
+                                    {data.results.map((text, idx) => (
+                                        <div key={text} className="glass-panel card-clickable" style={{ border: storyboard.result === idx ? '2px solid var(--success)' : '1px solid var(--card-border)' }} onClick={() => handleCardClick('result', idx)}>{text}</div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div style={{ marginTop: '3rem', textAlign: 'center' }}>
+                                <button className="btn secondary" onClick={() => setStep(1)}>กลับ</button>
+                                <button className="btn" style={{ marginLeft: '1rem' }} onClick={() => setStep(3)} disabled={!isStoryboardComplete}>ต่อไป (ประเมิน)</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (step === 3) {
+                return (
+                    <div className="animate-fade-in flex-center" style={{ flexDirection: 'column' }}>
+                        <div className="glass-panel" style={{ maxWidth: '800px', width: '100%' }}>
+                            <h2 style={{ color: 'var(--accent-color)', textAlign: 'center' }}>ประเมินเทคโนโลยี</h2>
+                            <p style={{ textAlign: 'center' }}>ส่วนนี้เป็นความคิดเห็นส่วนตัว ไม่มีผิดถูก</p>
+                            <div style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+                                <div>
+                                    <div className="flex-between"><label>ความง่าย</label><span style={{ fontSize: '1.5rem' }}>{getEmoji(rating.simplicity)}</span></div>
+                                    <input type="range" min="1" max="10" value={rating.simplicity} onChange={(e) => setRating({...rating, simplicity: parseInt(e.target.value)})} />
+                                </div>
+                                <div>
+                                    <div className="flex-between"><label>ความสะดวก</label><span style={{ fontSize: '1.5rem' }}>{getEmoji(rating.convenience)}</span></div>
+                                    <input type="range" min="1" max="10" value={rating.convenience} onChange={(e) => setRating({...rating, convenience: parseInt(e.target.value)})} />
+                                </div>
+                                <div>
+                                    <div className="flex-between"><label>ความเหมาะสม</label><span style={{ fontSize: '1.5rem' }}>{getEmoji(rating.suitability)}</span></div>
+                                    <input type="range" min="1" max="10" value={rating.suitability} onChange={(e) => setRating({...rating, suitability: parseInt(e.target.value)})} />
+                                </div>
+                            </div>
+                            <div style={{ marginTop: '3rem', textAlign: 'center' }}>
+                                <button className="btn success" onClick={calculateScore}>ตรวจคำตอบและส่งผลงาน</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+        };
+
+        // --- MISSION 2 DATA ---
+        const missionTwoQuestions = [
+            {
+                title: "ขั้นที่ 1: ระบุปัญหา (Problem Identification)",
+                text: "จากสถานการณ์ขยะในโรงเรียน ปัญหาหลักที่ส่งผลเสียต่อสุขภาพนักเรียนมากที่สุดคืออะไร?",
+                choices: ["ก. ถังขยะมีสีสันไม่สวยงาม", "ข. นักเรียนใช้มือเปล่าเก็บขยะที่อาจมีเชื้อโรค", "ค. ภารโรงไม่มีเวลามาเก็บขยะ"],
+                answer: 1 // ข.
+            },
+            {
+                title: "ขั้นที่ 2: รวบรวมข้อมูล (Related Information)",
+                text: "เครื่องมือใดเหมาะสม สมเหตุสมผล และคุ้มค่าที่สุดในการแก้ปัญหาการใช้มือเปล่าเก็บขยะ?",
+                choices: ["ก. หุ่นยนต์เก็บขยะอัตโนมัติ (ราคา 50,000 บาท)", "ข. ว่าจ้างบริษัทกำจัดขยะมาเก็บทุกวัน", "ค. สร้างไม้คีบขยะจากวัสดุเหลือใช้และถุงมือ"],
+                answer: 2 // ค.
+            },
+            {
+                title: "ขั้นที่ 3: ออกแบบวิธีการแก้ปัญหา (Solution Design)",
+                text: "การออกแบบไม้คีบขยะที่ดี เพื่อแก้ปัญหาความปลอดภัย ควรมีลักษณะอย่างไร?",
+                choices: ["ก. มีด้ามจับยาวพอที่จะไม่ต้องก้ม และส่วนปลายคีบได้แน่นไม่หลุด", "ข. ทำจากเหล็กหนักๆ จะได้ทนทานและฟาดขยะได้", "ค. ต้องมีปุ่มกดเสียงดนตรีเพื่อความสนุกตอนเก็บขยะ"],
+                answer: 0 // ก.
+            },
+            {
+                title: "ขั้นที่ 4: วางแผนและดำเนินการ (Planning)",
+                text: "ขั้นตอนใดควรทำเป็น อันดับแรก ในการลงมือสร้างไม้คีบขยะ?",
+                choices: ["ก. ประกอบชิ้นส่วนเข้าด้วยกันด้วยกาว", "ข. เตรียมวัสดุอุปกรณ์ให้พร้อมตามแบบร่าง", "ค. ทดลองนำไปหนีบขยะจริงหลังโรงเรียน"],
+                answer: 1 // ข.
+            },
+            {
+                title: "ขั้นที่ 5: ทดสอบ ประเมินผล (Testing & Evaluation)",
+                text: "ถ้านำไม้คีบขยะไปทดสอบแล้วพบว่า 'หนีบขยะไม่อยู่ ขยะร่วงบ่อย' ควรทำอย่างไรตามกระบวนการ?",
+                choices: ["ก. ทิ้งไม้คีบไปเลย แล้วกลับไปใช้มือเปล่าเก็บเหมือนเดิม", "ข. นำเสนอผลงานให้ครูดูเลย เพราะถือว่าสร้างเสร็จแล้ว", "ค. นำกลับมาปรับปรุงแก้ไขส่วนปลายคีบให้มีแรงหนีบมากขึ้น"],
+                answer: 2 // ค.
+            }
+        ];
+
+        const MissionTwo = ({ onComplete }) => {
+            const [step, setStep] = useState(0);
+            const [answers, setAnswers] = useState(Array(5).fill(null));
+
+            const handleAnswer = (choiceIndex) => {
+                const newAnswers = [...answers];
+                newAnswers[step] = choiceIndex;
+                setAnswers(newAnswers);
+            };
+
+            const calculateScore = () => {
+                let score = 0;
+                answers.forEach((ans, idx) => {
+                    if (ans === missionTwoQuestions[idx].answer) {
+                        score += 2; // 2 points per question
+                    }
+                });
+                onComplete({ score, answers });
+            };
+
+            if (step < 5) {
+                const q = missionTwoQuestions[step];
+                return (
+                    <div className="animate-fade-in flex-center" style={{ flexDirection: 'column' }}>
+                        <div className="glass-panel" style={{ maxWidth: '800px', width: '100%' }}>
+                            <h2 style={{ color: 'var(--accent-color)' }}>ภารกิจที่ 2: วิกฤตขยะ (ข้อที่ {step+1}/5)</h2>
+                            <div className="step-indicator">
+                                {[0,1,2,3,4].map(n => <div key={n} className={`step-dot ${step >= n ? 'active' : ''}`}></div>)}
+                            </div>
+                            <h3 style={{ marginTop: '2rem' }}>{q.title}</h3>
+                            <p style={{ fontSize: '1.2rem', marginBottom: '2rem' }}>คำถาม: {q.text}</p>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                {q.choices.map((choice, idx) => (
+                                    <button 
+                                        key={idx} 
+                                        className={`btn ${answers[step] === idx ? 'success' : 'secondary'}`} 
+                                        style={{ textAlign: 'left', display: 'block', width: '100%', padding: '15px' }}
+                                        onClick={() => handleAnswer(idx)}
+                                    >
+                                        {choice}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="flex-between" style={{ marginTop: '3rem' }}>
+                                <button className="btn secondary" onClick={() => setStep(step-1)} disabled={step===0}>ย้อนกลับ</button>
+                                <button className="btn" onClick={() => setStep(step+1)} disabled={answers[step] === null}>ข้อต่อไป</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (step === 5) {
+                return (
+                    <div className="animate-fade-in flex-center" style={{ flexDirection: 'column' }}>
+                        <div className="glass-panel" style={{ maxWidth: '800px', width: '100%', textAlign: 'center' }}>
+                            <h2 style={{ color: 'var(--success)' }}>ขั้นที่ 6: นำเสนอผลงาน</h2>
+                            <p>คุณได้ผ่านกระบวนการคิดแก้ปัญหามาจนครบทุกขั้นตอนแล้ว ตอนนี้ได้เวลาส่งรายงานให้ศูนย์บัญชาการตรวจให้คะแนน!</p>
+                            <button className="btn success" style={{ marginTop: '2rem' }} onClick={calculateScore}>ส่งคำตอบและดูคะแนนรวม</button>
+                        </div>
+                    </div>
+                );
+            }
+        };
+
+        const App = () => {
+            const [currentScreen, setCurrentScreen] = useState('home');
+            const [studentName, setStudentName] = useState('');
+            const [missionData, setMissionData] = useState({ missionOneComplete: false, missionTwoComplete: false, storyboard: null, engineeringPlan: null });
+            const [isSaving, setIsSaving] = useState(false);
+            
+            const handleMissionOne = (data) => { setMissionData({...missionData, missionOneComplete: true, storyboard: data}); setCurrentScreen('home'); };
+            
+            const handleMissionTwo = (data) => { 
+                const newMissionData = {...missionData, missionTwoComplete: true, engineeringPlan: data};
+                setMissionData(newMissionData); 
+                setIsSaving(true);
+                setCurrentScreen('summary'); 
+                
+                const totalScore = (newMissionData.storyboard ? newMissionData.storyboard.score : 0) + data.score;
+                const formData = new URLSearchParams();
+                formData.append('name', studentName);
+                formData.append('m1', newMissionData.storyboard ? newMissionData.storyboard.score : 0);
+                formData.append('m2', data.score);
+                formData.append('total', totalScore);
+
+                fetch('https://script.google.com/macros/s/AKfycbyQvTh4rL9vgWAk7ewL3EUinUyXweLlAzRtAWL23c9wjGLsOKqozMFPBlwOaOTdUYyVdg/exec', {
+                    method: 'POST',
+                    body: formData
+                }).then(() => {
+                    setIsSaving(false);
+                }).catch((err) => {
+                    console.error('Error saving score', err);
+                    setIsSaving(false);
+                    alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์ แต่คะแนนของคุณแสดงผลในหน้านี้แล้ว');
+                });
+            };
+            
+            return (
+                <div className="app-container">
+                    {currentScreen !== 'home' && currentScreen !== 'summary' && currentScreen !== 'intro' && (
+                        <button className="btn secondary no-print" onClick={() => setCurrentScreen('home')} style={{marginBottom: '2rem'}}>กลับสู่เมนูหลัก</button>
+                    )}
+                    
+                    {currentScreen === 'home' && !studentName && (
+                        <div className="animate-fade-in flex-center" style={{ flexDirection: 'column', minHeight: '60vh' }}>
+                            <div className="glass-panel" style={{ maxWidth: '500px', width: '100%', textAlign: 'center' }}>
+                                <h2>ลงทะเบียนนวัตกร</h2>
+                                <p>กรุณากรอกชื่อ-นามสกุล ก่อนเริ่มทำภารกิจ</p>
+                                <input type="text" placeholder="ชื่อ - นามสกุล" onKeyDown={(e) => { if(e.key === 'Enter' && e.target.value) setStudentName(e.target.value) }} onBlur={(e) => { if(e.target.value) setStudentName(e.target.value) }} />
+                                <button className="btn success" onClick={() => {const inp = document.querySelector('input[type="text"]'); if(inp.value) setStudentName(inp.value)}}>เข้าสู่ระบบ</button>
+                            </div>
+                        </div>
+                    )}
+
+                    {currentScreen === 'home' && studentName && <Home navigateTo={setCurrentScreen} missionStatus={missionData} />}
+                    {currentScreen === 'mission1' && <MissionOne onComplete={handleMissionOne} />}
+                    {currentScreen === 'mission2' && <MissionTwo onComplete={handleMissionTwo} />}
+                    
+                    {currentScreen === 'summary' && (
+                        <div className="animate-fade-in flex-center certificate-container" style={{ flexDirection: 'column', background: 'var(--card-bg)', padding: '2rem', borderRadius: '16px' }}>
+                            {isSaving ? (
+                                <div style={{ textAlign: 'center', padding: '4rem 0' }}>
+                                    <h2 style={{ color: 'var(--accent-color)' }}>กำลังส่งคะแนนไปหาคุณครู... 🚀</h2>
+                                    <p>กรุณารอสักครู่ ระบบกำลังจัดทำใบประกาศนียบัตร</p>
+                                </div>
+                            ) : (
+                                <div>
+                                    <h1 style={{ marginBottom: '0.5rem' }}>CERTIFICATE OF ACHIEVEMENT</h1>
+                                    <p style={{ fontSize: '1.2rem', marginBottom: '2rem' }}>มอบให้เพื่อแสดงว่า</p>
+                                    <h2 style={{ fontSize: '2rem', color: 'var(--warning)', borderBottom: '2px solid var(--warning)', paddingBottom: '10px', marginBottom: '2rem' }}>
+                                        {studentName}
+                                    </h2>
+                                    <p>ได้ผ่านการทดสอบกระบวนการออกแบบและเทคโนโลยี ภารกิจนวัตกรพิทักษ์โลก</p>
+                                    
+                                    <div className="score-circle">
+                                        <div>{(missionData.storyboard ? missionData.storyboard.score : 0) + (missionData.engineeringPlan ? missionData.engineeringPlan.score : 0)}</div>
+                                        <div style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>/ 20 คะแนน</div>
+                                    </div>
+
+                                    <div className="grid-2" style={{ textAlign: 'left', width: '100%', maxWidth: '800px', margin: '2rem auto' }}>
+                                        <div style={{ background: 'rgba(0,0,0,0.1)', padding: '1rem', borderRadius: '8px' }}>
+                                            <h4 style={{ color: 'var(--primary-color)' }}>ด่านที่ 1: Storyboard</h4>
+                                            <p>ได้ {missionData.storyboard ? missionData.storyboard.score : 0} / 10 คะแนน</p>
+                                            <small style={{ color: 'var(--text-muted)' }}>การจับคู่ปัญหาและวิธีแก้มีความสมเหตุสมผล</small>
+                                        </div>
+                                        <div style={{ background: 'rgba(0,0,0,0.1)', padding: '1rem', borderRadius: '8px' }}>
+                                            <h4 style={{ color: 'var(--accent-color)' }}>ด่านที่ 2: Engineering Process</h4>
+                                            <p>ได้ {missionData.engineeringPlan ? missionData.engineeringPlan.score : 0} / 10 คะแนน</p>
+                                            <small style={{ color: 'var(--text-muted)' }}>วิเคราะห์กระบวนการออกแบบ 6 ขั้นตอนได้ถูกต้อง</small>
+                                        </div>
+                                    </div>
+
+                                    <button className="btn success no-print" onClick={() => window.print()} style={{ marginTop: '2rem' }}>
+                                        <Icon name="printer" size={18} style={{ marginRight: '8px', verticalAlign: 'middle' }} /> สั่งพิมพ์ใบประกาศนียบัตร (PDF)
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
